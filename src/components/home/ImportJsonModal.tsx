@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, ClipboardPaste, FileUp, Play } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ClipboardPaste, CloudUpload, FileUp, Play } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { validateExamJson } from '../../schemas/examSchema';
 import type { AzonamExam } from '../../types/exam';
@@ -8,12 +8,14 @@ interface ImportJsonModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportSuccess: (exam: AzonamExam, startImmediately: boolean) => void;
+  onPublishToCloud: (exam: AzonamExam) => void;
 }
 
 export const ImportJsonModal: React.FC<ImportJsonModalProps> = ({
   isOpen,
   onClose,
   onImportSuccess,
+  onPublishToCloud,
 }) => {
   const [tab, setTab] = useState<'upload' | 'paste'>('paste');
   const [rawJson, setRawJson] = useState('');
@@ -61,8 +63,8 @@ export const ImportJsonModal: React.FC<ImportJsonModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Nhập Đề thi JSON (Luyện tập Offline)"
-      subtitle="Kiểm tra chặt chẽ theo chuẩn Azonam Quiz Schema 1.0 trước khi nạp vào phòng thi."
+      title="Nhập Đề thi JSON (Kho chung & Luyện nhanh)"
+      subtitle="Kiểm tra chặt chẽ theo chuẩn Azonam Quiz Schema 1.0, đăng lên kho đề chung online hoặc luyện ngay."
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-4">
@@ -193,25 +195,26 @@ export const ImportJsonModal: React.FC<ImportJsonModalProps> = ({
             disabled={!validatedExam}
             onClick={() => {
               if (!validatedExam) return;
-              onImportSuccess(validatedExam, false);
+              onImportSuccess(validatedExam, true);
               onClose();
             }}
-            className="cursor-pointer rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            Lưu vào danh sách
+            <Play className="h-3.5 w-3.5" />
+            <span>Lưu & Luyện ngay</span>
           </button>
           <button
             type="button"
             disabled={!validatedExam}
             onClick={() => {
               if (!validatedExam) return;
-              onImportSuccess(validatedExam, true);
+              onPublishToCloud(validatedExam);
               onClose();
             }}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Play className="h-3.5 w-3.5" />
-            Vào luyện ngay
+            <CloudUpload className="h-4 w-4" />
+            <span>Đăng lên kho đề chung</span>
           </button>
         </div>
       </div>

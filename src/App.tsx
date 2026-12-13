@@ -324,6 +324,12 @@ export const App: React.FC = () => {
             openExamSetupOrResume(exam, meta.shortCode);
           }
         }}
+        onPublishToCloud={(exam) => {
+          saveImportedExam(exam);
+          setImportedEntries(loadImportedExams());
+          setImportModalOpen(false);
+          setExamToPublish(exam);
+        }}
       />
 
       {/* AI Generator Modal (Stage 3) */}
