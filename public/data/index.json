@@ -1,0 +1,13 @@
+[
+  {
+    "id": "sample-exam",
+    "file": "/data/sample-exam.json",
+    "shortCode": "DEMO01",
+    "title": "Đề Minh họa Tổ hợp Khoa học Tự nhiên (Toán - Lý - Hóa) — Chuẩn THPT 2025",
+    "subject": "Tổng hợp",
+    "author": "Azonam Engine",
+    "timeLimitMinutes": 30,
+    "questionCount": 6,
+    "createdAt": "2026-12-13T03:30:00.000Z"
+  }
+]
