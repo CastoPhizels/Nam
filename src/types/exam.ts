@@ -1,6 +1,9 @@
 export type OptionId = 'A' | 'B' | 'C' | 'D';
 export type StatementId = 'a' | 'b' | 'c' | 'd';
 export type QuestionType = 'mcq' | 'true_false' | 'short_answer';
+export type ExamCategory = 'comprehensive' | 'topic';
+export type ThemeMode = 'light' | 'dark';
+export type CatalogViewMode = 'list' | 'grid';
 
 export interface TrueFalseStepPoints {
   '1': number;
@@ -82,6 +85,8 @@ export interface AzonamExam {
   timeLimitMinutes: number;
   author?: string;
   description?: string;
+  category?: ExamCategory;
+  groupName?: string;
   scoring?: ScoringConfig;
   questions: ExamQuestion[];
 }
@@ -99,6 +104,8 @@ export interface ExamCatalogItem {
   isLocked: boolean;
   questionCount: number;
   createdAt: string;
+  category?: ExamCategory;
+  groupName?: string;
   localFile?: string;
 }
 

@@ -138,7 +138,7 @@ export const ExamQuestionSchema = z
 
 export const AzonamExamSchema = z
   .object({
-    schemaVersion: z.string().default('1.0').optional(),
+    schemaVersion: z.string().default('1.1').optional(),
     id: z.string({ required_error: 'Thiếu trường bắt buộc "id".' }).trim().min(1, 'Thiếu mã định danh đề thi (id).'),
     title: z.string({ required_error: 'Thiếu trường bắt buộc "title" (tiêu đề đề thi).' }).trim().min(1, 'Tiêu đề đề thi (title) không được để trống.'),
     subject: z.string({ required_error: 'Thiếu trường bắt buộc "subject" (môn học).' }).trim().min(1, 'Môn học (subject) không được để trống.'),
@@ -152,6 +152,8 @@ export const AzonamExamSchema = z
       .max(300, 'Thời gian làm bài tối đa 300 phút.'),
     author: z.string().trim().optional(),
     description: z.string().trim().optional(),
+    category: z.enum(['comprehensive', 'topic']).optional(),
+    groupName: z.string().trim().min(1).max(120).optional(),
     scoring: ScoringConfigSchema.optional(),
     questions: z
       .array(ExamQuestionSchema, {

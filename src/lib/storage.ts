@@ -1,10 +1,19 @@
-import type { ActiveExamSession, AzonamExam, ExamCatalogItem } from '../types/exam';
+import type {
+  ActiveExamSession,
+  AzonamExam,
+  CatalogViewMode,
+  ExamCatalogItem,
+  ThemeMode,
+} from '../types/exam';
 
 const SESSION_PREFIX = 'azonam:v1:session:';
 const IMPORTED_EXAMS_KEY = 'azonam:v1:imported_exams';
 const GEMINI_API_KEY_STORAGE = 'azonam:v1:gemini_api_key';
 const GEMINI_MODEL_STORAGE = 'azonam:v1:gemini_model';
 const UNLOCKED_CACHE_PREFIX = 'azonam:v1:unlocked_exam:';
+const THEME_MODE_KEY = 'azonam:v1:theme';
+const CATALOG_VIEW_KEY = 'azonam:v1:catalog_view';
+const ADMIN_SESSION_PWD_KEY = 'azonam:v1:admin_session_pwd';
 
 export function saveExamSession(session: ActiveExamSession): void {
   try {
@@ -64,6 +73,8 @@ export function saveImportedExam(exam: AzonamExam): ExamCatalogItem {
     isLocked: false,
     questionCount: exam.questions.length,
     createdAt: new Date().toISOString(),
+    ...(exam.category ? { category: exam.category } : {}),
+    ...(exam.groupName ? { groupName: exam.groupName } : {}),
   };
 
   const filtered = existing.filter((item) => item.exam.id !== exam.id);
@@ -158,6 +169,77 @@ export function getSavedGeminiModel(): string {
 export function saveGeminiModel(model: string): void {
   try {
     localStorage.setItem(GEMINI_MODEL_STORAGE, model.trim());
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadThemeMode(): ThemeMode {
+  try {
+    return localStorage.getItem(THEME_MODE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function saveThemeMode(mode: ThemeMode): void {
+  try {
+    localStorage.setItem(THEME_MODE_KEY, mode);
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadCatalogViewMode(): CatalogViewMode {
+  try {
+    return localStorage.getItem(CATALOG_VIEW_KEY) === 'grid' ? 'grid' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+export function saveCatalogViewMode(mode: CatalogViewMode): void {
+  try {
+    localStorage.setItem(CATALOG_VIEW_KEY, mode);
+  } catch {
+    // Ignore
+  }
+}
+
+export function getSavedAdminSessionPassword(): string | null {
+  try {
+    const val = sessionStorage.getItem(ADMIN_SESSION_PWD_KEY);
+    return val && val.length > 0 ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAdminSessionPassword(password: string): void {
+  try {
+    if (password.trim()) {
+      sessionStorage.setItem(ADMIN_SESSION_PWD_KEY, password.trim());
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearAdminSessionPassword(): void {
+  try {
+    sessionStorage.removeItem(ADMIN_SESSION_PWD_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearCachedUnlockedCloudExam(examId: string, shortCode?: string): void {
+  try {
+    sessionStorage.removeItem(`${UNLOCKED_CACHE_PREFIX}${examId}`);
+    if (shortCode) {
+      sessionStorage.removeItem(`${UNLOCKED_CACHE_PREFIX}${shortCode}`);
+      sessionStorage.removeItem(`${UNLOCKED_CACHE_PREFIX}${shortCode.toUpperCase()}`);
+    }
   } catch {
     // Ignore
   }

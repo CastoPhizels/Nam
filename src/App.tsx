@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { HomePage } from './pages/HomePage';
 import { ExamRoomPage } from './pages/ExamRoomPage';
 import { ImportJsonModal } from './components/home/ImportJsonModal';
@@ -7,6 +7,7 @@ import { UnlockPasswordModal } from './components/home/UnlockPasswordModal';
 import { ExamSetupModal } from './components/exam/ExamSetupModal';
 import { AiGeneratorModal } from './components/home/AiGeneratorModal';
 import { PublishExamModal } from './components/home/PublishExamModal';
+import { AdminDeleteExamModal } from './components/home/AdminDeleteExamModal';
 import { fetchLocalExamByFile, fetchLocalExamCatalog } from './services/localExamService';
 import {
   fetchCloudExamMetaByCode,
@@ -14,21 +15,26 @@ import {
   unlockCloudExam,
 } from './services/supabaseService';
 import { createExamSession } from './lib/examEngine';
+import { collectExistingGroupNames } from './lib/examGrouping';
 import {
   cacheUnlockedCloudExam,
+  clearAdminSessionPassword,
   clearExamSession,
   getCachedUnlockedCloudExam,
   loadExamSession,
   loadImportedExams,
+  loadThemeMode,
   removeImportedExam,
   saveExamSession,
   saveImportedExam,
+  saveThemeMode,
 } from './lib/storage';
 import type {
   ActiveExamSession,
   AzonamExam,
   ExamCatalogItem,
   ExamSessionConfig,
+  ThemeMode,
 } from './types/exam';
 
 function parseShortCodeFromPathname(pathname: string): string | null {
@@ -47,6 +53,9 @@ export const App: React.FC = () => {
   }>({ schemaNotInitialized: false, errorMessage: null });
 
   // Modals & Active Exam States
+  const [theme, setTheme] = useState<ThemeMode>(() => loadThemeMode());
+  const [isAdminMode, setIsAdminMode] = useState(false);
+  const [cloudExamToDelete, setCloudExamToDelete] = useState<ExamCatalogItem | null>(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [examToPublish, setExamToPublish] = useState<AzonamExam | null>(null);
@@ -63,7 +72,27 @@ export const App: React.FC = () => {
   } | null>(null);
 
   const [globalError, setGlobalError] = useState<string | null>(null);
+  const [toastSuccess, setToastSuccess] = useState<string | null>(null);
   const [resolvingRoute, setResolvingRoute] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    saveThemeMode(theme);
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const handleToggleAdminMode = useCallback(() => {
+    setIsAdminMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        clearAdminSessionPassword();
+      }
+      return next;
+    });
+  }, []);
 
   const refreshCatalog = useCallback(async () => {
     setLoadingCatalog(true);
@@ -90,11 +119,15 @@ export const App: React.FC = () => {
     refreshCatalog();
   }, [refreshCatalog]);
 
-  const allCatalogItems = [
-    ...importedEntries.map((e) => e.meta),
-    ...cloudItems,
-    ...localItems,
-  ];
+  const allCatalogItems = useMemo(
+    () => [...importedEntries.map((e) => e.meta), ...cloudItems, ...localItems],
+    [cloudItems, importedEntries, localItems]
+  );
+
+  const existingGroups = useMemo(
+    () => collectExistingGroupNames(allCatalogItems),
+    [allCatalogItems]
+  );
 
   const navigateUrl = (path: string) => {
     if (window.location.pathname !== path) {
@@ -259,24 +292,35 @@ export const App: React.FC = () => {
       {globalError ? (
         <div
           role="alert"
-          className="fixed top-4 right-4 z-50 flex max-w-md items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900 shadow-lg"
+          className="fixed top-4 right-4 z-50 flex max-w-md items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900 shadow-lg dark:border-rose-900/60 dark:bg-rose-950 dark:text-rose-100"
         >
           <span>{globalError}</span>
           <button
             type="button"
             onClick={() => setGlobalError(null)}
-            className="cursor-pointer rounded-md px-2 py-1 text-rose-700 hover:bg-rose-100"
+            className="cursor-pointer rounded-md px-2 py-1 text-rose-700 hover:bg-rose-100 dark:text-rose-300 dark:hover:bg-rose-900"
           >
             Đóng
           </button>
         </div>
       ) : null}
 
+      {/* Global Success Toast */}
+      {toastSuccess ? (
+        <div
+          role="status"
+          className="fixed right-4 bottom-4 z-50 flex max-w-md items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-lg dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <span>{toastSuccess}</span>
+        </div>
+      ) : null}
+
       {/* Deep-link loading overlay */}
       {resolvingRoute ? (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/30 backdrop-blur-xs">
-          <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-sm font-bold text-slate-800 shadow-xl">
-            <Loader2 className="h-5 w-5 animate-spin text-teal-600" />
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-3.5 text-sm font-bold text-slate-800 shadow-xl dark:border dark:border-slate-700 dark:bg-[#111827] dark:text-slate-100">
+            <Loader2 className="h-5 w-5 animate-spin text-teal-600 dark:text-teal-400" />
             <span>Đang tải đề thi...</span>
           </div>
         </div>
@@ -286,6 +330,8 @@ export const App: React.FC = () => {
         <ExamRoomPage
           exam={activeRoom.exam}
           initialSession={activeRoom.session}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           onBackHome={handleBackHome}
           onRequestRetake={() =>
             setSetupTarget({ exam: activeRoom.exam, shortCode: activeRoom.shortCode })
@@ -296,6 +342,10 @@ export const App: React.FC = () => {
           catalogItems={allCatalogItems}
           loadingCatalog={loadingCatalog}
           cloudStatus={cloudStatus}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          isAdminMode={isAdminMode}
+          onToggleAdminMode={handleToggleAdminMode}
           onRefreshCatalog={refreshCatalog}
           onSelectExamItem={handleSelectCatalogItem}
           onOpenByShortCode={handleOpenByShortCode}
@@ -310,6 +360,7 @@ export const App: React.FC = () => {
             const found = loadImportedExams().find((e) => e.exam.id === examId);
             if (found) setExamToPublish(found.exam);
           }}
+          onRequestAdminDeleteCloud={(item) => setCloudExamToDelete(item)}
         />
       )}
 
@@ -353,8 +404,22 @@ export const App: React.FC = () => {
       {/* Publish to Cloud Modal (Stage 3) */}
       <PublishExamModal
         exam={examToPublish}
+        existingGroups={existingGroups}
         onClose={() => setExamToPublish(null)}
         onPublished={() => {
+          refreshCatalog();
+        }}
+      />
+
+      {/* Admin Delete Cloud Exam Modal */}
+      <AdminDeleteExamModal
+        examMeta={cloudExamToDelete}
+        onClose={() => setCloudExamToDelete(null)}
+        onDeleted={(deletedItem) => {
+          setCloudExamToDelete(null);
+          setCloudItems((prev) => prev.filter((item) => item.id !== deletedItem.id));
+          setToastSuccess(`Đã xóa đề #${deletedItem.shortCode} khỏi Kho đề chung.`);
+          setTimeout(() => setToastSuccess(null), 4000);
           refreshCatalog();
         }}
       />

@@ -52,10 +52,10 @@ export const McqQuestionCard: React.FC<McqQuestionCardProps> = ({
     <section
       id={`question-${question.id}`}
       onClick={onFocus}
-      className={`rounded-2xl border bg-white p-5 transition-all sm:p-6 ${
+      className={`rounded-2xl border bg-white p-5 transition-all sm:p-6 dark:bg-[#111827] ${
         isActive
           ? 'border-teal-500 ring-2 ring-teal-500/15'
-          : 'border-slate-200 hover:border-slate-300'
+          : 'border-slate-200 hover:border-slate-300 dark:border-slate-800 dark:hover:border-slate-700'
       }`}
     >
       {/* Question Header */}
@@ -64,11 +64,11 @@ export const McqQuestionCard: React.FC<McqQuestionCardProps> = ({
           <span className="inline-flex h-7 items-center rounded-lg bg-teal-600 px-2.5 text-xs font-bold text-white">
             Câu {index + 1}
           </span>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             Trắc nghiệm ABCD
           </span>
           {isActive && !isLocked ? (
-            <span className="hidden rounded-md bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-400 sm:inline">
+            <span className="hidden rounded-md bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-400 sm:inline dark:bg-slate-800/80 dark:text-slate-400">
               Phím tắt 1–4
             </span>
           ) : null}
@@ -95,12 +95,12 @@ export const McqQuestionCard: React.FC<McqQuestionCardProps> = ({
       </div>
 
       {/* Prompt */}
-      <div className="mt-3.5 text-sm leading-relaxed text-slate-900 sm:text-base">
+      <div className="mt-3.5 text-sm leading-relaxed text-slate-900 sm:text-base dark:text-slate-100">
         <MathText text={question.prompt} />
       </div>
 
       {question.image ? (
-        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
+        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900">
           <img
             src={question.image}
             alt={`Hình minh họa câu ${index + 1}`}
@@ -118,21 +118,26 @@ export const McqQuestionCard: React.FC<McqQuestionCardProps> = ({
           const isCorrectOption = opt.id === question.correctOptionId;
 
           let cardClasses =
-            'border-slate-200 bg-slate-50/50 hover:border-teal-400 hover:bg-teal-50/30 text-slate-800';
-          let badgeClasses = 'bg-white text-slate-700 border-slate-300';
+            'border-slate-200 bg-slate-50/50 hover:border-teal-400 hover:bg-teal-50/30 text-slate-800 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:border-teal-500 dark:hover:bg-teal-950/30';
+          let badgeClasses =
+            'bg-white text-slate-700 border-slate-300 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-700';
 
           if (showExplanation) {
             if (isCorrectOption) {
-              cardClasses = 'border-emerald-500 bg-emerald-50/80 text-emerald-950';
+              cardClasses =
+                'border-emerald-500 bg-emerald-50/80 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-100';
               badgeClasses = 'bg-emerald-600 text-white border-emerald-600';
             } else if (isSelected && !isCorrectOption) {
-              cardClasses = 'border-rose-400 bg-rose-50/80 text-rose-950';
+              cardClasses =
+                'border-rose-400 bg-rose-50/80 text-rose-950 dark:border-rose-700 dark:bg-rose-950/40 dark:text-rose-100';
               badgeClasses = 'bg-rose-600 text-white border-rose-600';
             } else {
-              cardClasses = 'border-slate-200 bg-slate-50/30 text-slate-500 opacity-80';
+              cardClasses =
+                'border-slate-200 bg-slate-50/30 text-slate-500 opacity-80 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-400';
             }
           } else if (isSelected) {
-            cardClasses = 'border-teal-600 bg-teal-50/80 text-teal-950 ring-1 ring-teal-600';
+            cardClasses =
+              'border-teal-600 bg-teal-50/80 text-teal-950 ring-1 ring-teal-600 dark:bg-teal-950/50 dark:text-teal-100';
             badgeClasses = 'bg-teal-600 text-white border-teal-600';
           }
 
@@ -181,12 +186,12 @@ export const McqQuestionCard: React.FC<McqQuestionCardProps> = ({
 
       {/* Explanation Panel */}
       {showExplanation ? (
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-800 sm:text-sm">
-          <div className="flex items-center gap-2 font-bold text-teal-800">
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-800 sm:text-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-200">
+          <div className="flex items-center gap-2 font-bold text-teal-800 dark:text-teal-300">
             <span>Đáp án đúng: Phương án {correctVisualLetter}</span>
           </div>
           {question.explanation ? (
-            <div className="mt-1.5 text-slate-700">
+            <div className="mt-1.5 text-slate-700 dark:text-slate-300">
               <MathText text={question.explanation} />
             </div>
           ) : null}

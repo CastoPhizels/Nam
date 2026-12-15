@@ -3,16 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Azonam 1.0 - Nền tảng luyện thi trực tuyến chuẩn THPT 2025 tích hợp AI & Chống học vẹt" />
-    <title>Azonam 1.0 — Luyện thi trực tuyến & Chống học vẹt</title>
+    <meta
+      name="description"
+      content="Azonam 1.1 - Nền tảng luyện thi trực tuyến chuẩn THPT 2025 tích hợp AI & Chống học vẹt"
+    />
+    <title>Azonam 1.1 — Luyện thi trực tuyến & Chống học vẹt</title>
+    <script>
+      try {
+        if (localStorage.getItem('azonam:v1:theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900">
+  <body
+    class="bg-[#F2F6F5] text-[#0D1F1C] antialiased selection:bg-teal-100 selection:text-teal-900 dark:bg-[#090E17] dark:text-slate-100 dark:selection:bg-teal-900 dark:selection:text-teal-100"
+  >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

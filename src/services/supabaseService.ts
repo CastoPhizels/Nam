@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { validateExamJson } from '../schemas/examSchema';
-import type { AzonamExam, ExamCatalogItem } from '../types/exam';
+import type { AzonamExam, ExamCatalogItem, ExamCategory } from '../types/exam';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || '';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || '';
@@ -31,9 +31,18 @@ interface PublicExamRow {
   is_locked: boolean;
   question_count?: number;
   created_at: string;
+  category?: string | null;
+  group_name?: string | null;
 }
 
 function mapRowToCatalogItem(row: PublicExamRow): ExamCatalogItem {
+  const category: ExamCategory | undefined =
+    row.category === 'comprehensive' || row.category === 'topic' ? row.category : undefined;
+  const groupName =
+    typeof row.group_name === 'string' && row.group_name.trim()
+      ? row.group_name.trim()
+      : undefined;
+
   return {
     id: row.id,
     source: 'cloud',
@@ -45,6 +54,8 @@ function mapRowToCatalogItem(row: PublicExamRow): ExamCatalogItem {
     isLocked: Boolean(row.is_locked),
     questionCount: typeof row.question_count === 'number' ? row.question_count : 0,
     createdAt: row.created_at,
+    ...(category ? { category } : {}),
+    ...(groupName ? { groupName } : {}),
   };
 }
 
@@ -145,6 +156,8 @@ export interface PublishExamInput {
   exam: AzonamExam;
   authorName: string;
   password?: string | null;
+  category?: ExamCategory;
+  groupName?: string;
 }
 
 export interface PublishExamResult {
@@ -159,9 +172,12 @@ export async function publishExamToCloud(input: PublishExamInput): Promise<Publi
     throw new Error(`Đề thi chưa đạt chuẩn Schema:\n${validated.errors.join('\n')}`);
   }
 
+  const trimmedGroup = input.groupName?.trim();
   const payloadExam: AzonamExam = {
     ...validated.data,
     author: input.authorName.trim() || 'Ẩn danh',
+    ...(input.category ? { category: input.category } : {}),
+    ...(trimmedGroup ? { groupName: trimmedGroup } : {}),
   };
 
   const { data, error } = await supabase.rpc('publish_exam', {
@@ -192,4 +208,76 @@ export async function publishExamToCloud(input: PublishExamInput): Promise<Publi
     id: row.id as string,
     shortCode: (row.short_code as string).toUpperCase(),
   };
+}
+
+export type AdminDeleteErrorCode =
+  | 'INVALID_PASSWORD'
+  | 'PASSWORD_REQUIRED'
+  | 'NOT_CONFIGURED'
+  | 'NOT_FOUND'
+  | 'RPC_MISSING'
+  | 'UNKNOWN';
+
+export class AdminDeleteError extends Error {
+  readonly code: AdminDeleteErrorCode;
+
+  constructor(code: AdminDeleteErrorCode, message: string) {
+    super(message);
+    this.name = 'AdminDeleteError';
+    this.code = code;
+  }
+}
+
+export async function deleteCloudExamAsAdmin(
+  examId: string,
+  adminPassword: string
+): Promise<void> {
+  const supabase = getSupabaseClient();
+  const trimmedPwd = adminPassword.trim();
+  if (!trimmedPwd) {
+    throw new AdminDeleteError('PASSWORD_REQUIRED', 'Vui lòng nhập mật khẩu Admin.');
+  }
+
+  const { error } = await supabase.rpc('delete_cloud_exam', {
+    p_exam_id: examId,
+    p_admin_password: trimmedPwd,
+  });
+
+  if (!error) return;
+
+  const pgCode = (error as { code?: string }).code || '';
+  const rawMsg = `${error.message || ''} ${(error as { details?: string }).details || ''}`;
+
+  if (pgCode === 'PGRST202' || rawMsg.includes('delete_cloud_exam')) {
+    throw new AdminDeleteError(
+      'RPC_MISSING',
+      'Hàm delete_cloud_exam chưa được cài đặt trên Supabase. Hãy chạy lại file supabase/schema.sql trong Supabase SQL Editor.'
+    );
+  }
+  if (rawMsg.includes('ADMIN_NOT_CONFIGURED')) {
+    throw new AdminDeleteError(
+      'NOT_CONFIGURED',
+      'Chưa thiết lập mật khẩu Admin. Hãy chạy lệnh select public.set_admin_password(...) trong Supabase SQL Editor.'
+    );
+  }
+  if (rawMsg.includes('ADMIN_PASSWORD_REQUIRED')) {
+    throw new AdminDeleteError('PASSWORD_REQUIRED', 'Vui lòng nhập mật khẩu Admin.');
+  }
+  if (rawMsg.includes('INVALID_ADMIN_PASSWORD')) {
+    throw new AdminDeleteError(
+      'INVALID_PASSWORD',
+      'Mật khẩu Admin không chính xác. Vui lòng thử lại.'
+    );
+  }
+  if (rawMsg.includes('EXAM_NOT_FOUND')) {
+    throw new AdminDeleteError(
+      'NOT_FOUND',
+      'Không tìm thấy đề thi này trên Kho chung (có thể đã bị xóa trước đó).'
+    );
+  }
+
+  throw new AdminDeleteError(
+    'UNKNOWN',
+    `Không thể xóa đề khỏi Kho chung: ${error.message || 'Lỗi không xác định.'}`
+  );
 }
